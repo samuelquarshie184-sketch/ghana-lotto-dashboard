@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#fbbf24">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <title>Live Feed — Ghana Lotto Analytics</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="disclaimer-banner" id="disclaimerBanner">
+        <span class="disclaimer-icon">⚠️</span>
+        <span class="disclaimer-text">{{ disclaimer }}</span>
+        <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">✕</button>
+    </div>
+
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <div class="brand-icon">🎱</div>
+            <div class="brand-text">
+                <h1>Ghana Lotto Analytics</h1>
+                <span class="brand-subtitle">Historical 5/90 Statistical Dashboard</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/history" class="nav-link">Results</a>
+            <a href="/lookup" class="nav-link">Number Lookup</a>
+            <a href="/pairs" class="nav-link">Pairs & Groups</a>
+            <a href="/advanced" class="nav-link">Advanced</a>
+            <a href="/probability" class="nav-link">🧪 Probability</a>
+            <a href="/visualize" class="nav-link">🎨 Visualize</a>
+            <a href="/alerts" class="nav-link">🔔 Alerts</a>
+            <a href="/ml-patterns" class="nav-link"> ML Patterns</a>
+            <a href="/admin" class="nav-link">⚙️ Admin</a>
+            <a href="/live" class="nav-link active">Live Feed</a>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="page-header">
+            <h2>📡 Live Results Feed</h2>
+            <p>Fetch the latest draw results from public lottery sources. Results are automatically imported into the database for historical tracking.</p>
+        </div>
+
+        <div class="live-controls">
+            <button class="filter-btn live-btn" onclick="refreshLive()" id="refreshBtn">
+                <span class="pulse-dot"></span> Fetch Latest Results
+            </button>
+            <span class="last-fetch" id="lastFetch">Not yet fetched</span>
+            <label class="auto-refresh-toggle">
+                <input type="checkbox" id="autoRefresh" onchange="toggleAutoRefresh()"> Auto-refresh (5 min)
+            </label>
+        </div>
+
+        <!-- Live Results from Sources -->
+        <div class="card" id="liveResultsCard">
+            <div class="card-header">
+                <h2>🌐 Latest from Web Sources</h2>
+                <span class="card-subtitle">Fetched from public lottery result pages</span>
+            </div>
+            <div id="liveResultsContainer">
+                <div class="empty-state">
+                    <div class="empty-icon">📡</div>
+                    <p>Click "Fetch Latest Results" to pull from live sources</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Latest from Database -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📊 Latest Results in Database</h2>
+                <span class="card-subtitle">Most recent draws stored locally</span>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Draw Name</th>
+                            <th>Numbers</th>
+                            <th>Bonus</th>
+                            <th>Machine</th>
+                        </tr>
+                    </thead>
+                    <tbody id="latestDrawsBody">
+                        <tr><td colspan="6" class="loading-cell">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Manual Entry Form -->
+        <div class="card manual-entry-card">
+            <div class="card-header">
+                <h2>✏️ Manual Draw Entry</h2>
+                <span class="card-subtitle">Add draw results manually</span>
+            </div>
+            <form class="manual-entry-form" id="manualEntryForm" onsubmit="submitManualEntry(event)">
+                <div class="form-group">
+                    <label>Draw Date</label>
+                    <input type="date" id="entryDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Draw Time</label>
+                    <input type="time" id="entryTime" value="16:00">
+                </div>
+                <div class="form-group">
+                    <label>Draw Name</label>
+                    <select id="entryDrawName">
+                        <option value="General">General</option>
+                        <option value="National Weekly">National Weekly</option>
+                        <option value="Monday Special">Monday Special</option>
+                        <option value="Mid Week">Mid Week</option>
+                        <option value="Lucky Tuesday">Lucky Tuesday</option>
+                        <option value="Fortune Tuesday">Fortune Tuesday</option>
+                        <option value="Wednesday Weekly">Wednesday Weekly</option>
+                        <option value="Thursday Bonus">Thursday Bonus</option>
+                        <option value="Friday Bonanza">Friday Bonanza</option>
+                        <option value="Super Jackpot">Super Jackpot</option>
+                    </select>
+                </div>
+                <div class="form-group" style="grid-column: span 2;">
+                    <label>Numbers (5 unique, 1-90)</label>
+                    <div class="number-inputs">
+                        <input type="number" min="1" max="90" required placeholder="1" id="num1">
+                        <input type="number" min="1" max="90" required placeholder="2" id="num2">
+                        <input type="number" min="1" max="90" required placeholder="3" id="num3">
+                        <input type="number" min="1" max="90" required placeholder="4" id="num4">
+                        <input type="number" min="1" max="90" required placeholder="5" id="num5">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Bonus Number</label>
+                    <input type="number" min="1" max="90" id="entryBonus" placeholder="Optional">
+                </div>
+                <button type="submit" class="submit-btn">Add Draw</button>
+                <div class="form-message" id="formMessage"></div>
+            </form>
+        </div>
+
+        <!-- Sources Info -->
+        <div class="card info-card">
+            <div class="card-header">
+                <h2>ℹ️ Data Sources</h2>
+            </div>
+            <div class="info-content">
+                <p>The live feed system attempts to fetch results from multiple public lottery result sources:</p>
+                <ul>
+                    <li><strong>GhanaWeb Lottery</strong> — ghanaweb.com/GhanaHomePage/lottery/</li>
+                    <li><strong>NLA Ghana</strong> — nlaghana.com/results</li>
+                </ul>
+                <p>You can also manually add results via the API:</p>
+                <pre class="code-block">POST /api/refresh-live
+Content-Type: application/json
+
+# Or directly import results:
+POST /api/draws
+{
+    "draw_date": "2024-01-15",
+    "draw_time": "16:00",
+    "draw_name": "National Weekly",
+    "numbers": [5, 12, 34, 56, 78],
+    "bonus": 23
+}</pre>
+                <p class="info-note">
+                    <strong>Note:</strong> Web scraping depends on page structure. If sources change their layout, 
+                    the scraper may need updates. Results are cached in the database for historical analysis.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p class="footer-disclaimer">⚠️ <strong>Disclaimer:</strong> {{ disclaimer }}</p>
+    </footer>
+
+    <script>
+        let autoRefreshInterval = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLatestDraws();
+        });
+
+        async function refreshLive() {
+            const btn = document.getElementById('refreshBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Fetching...';
+
+            try {
+                const resp = await fetch('/api/refresh-live', { method: 'POST' });
+                const data = await resp.json();
+
+                document.getElementById('lastFetch').textContent = 
+                    `Last fetched: ${new Date(data.timestamp).toLocaleString()}`;
+
+                const container = document.getElementById('liveResultsContainer');
+                if (data.live_results && data.live_results.length > 0) {
+                    container.innerHTML = '<div class="live-results-grid">' + 
+                        data.live_results.map(r => `
+                            <div class="live-result-item">
+                                <div class="live-date">${r.date}</div>
+                                <div class="live-name">${r.name}</div>
+                                <div class="live-numbers">
+                                    ${r.numbers.map(n => `<span class="ball ball-animate">${n}</span>`).join('')}
+                                </div>
+                                ${r.bonus ? `<div class="live-bonus">Bonus: <span class="ball bonus-ball">${r.bonus}</span></div>` : ''}
+                            </div>
+                        `).join('') + '</div>';
+                } else {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">🔍</div>
+                            <p>No new results found from web sources. The pages may be unavailable or results haven't changed.
+                               Check the database results below for the latest stored draws.</p>
+                            <p class="imported-note">${data.imported} new results imported.</p>
+                        </div>`;
+                }
+
+                loadLatestDraws();
+            } catch (err) {
+                console.error('Error refreshing:', err);
+                alert('Error fetching live results. Please try again.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span class="pulse-dot"></span> Fetch Latest Results';
+            }
+        }
+
+        async function loadLatestDraws() {
+            const resp = await fetch('/api/draws?limit=15');
+            const data = await resp.json();
+
+            const tbody = document.getElementById('latestDrawsBody');
+            tbody.innerHTML = '';
+
+            data.data.forEach(draw => {
+                const tr = document.createElement('tr');
+                const numbers = draw.numbers.split(',').map(n => 
+                    `<span class="ball-small">${n.trim()}</span>`
+                ).join('');
+
+                tr.innerHTML = `
+                    <td>${draw.draw_date}</td>
+                    <td>${draw.draw_time || '—'}</td>
+                    <td><span class="draw-badge">${draw.draw_name}</span></td>
+                    <td class="numbers-cell">${numbers}</td>
+                    <td>${draw.bonus_number || '—'}</td>
+                    <td>${draw.draw_machine || '—'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function toggleAutoRefresh() {
+            const checkbox = document.getElementById('autoRefresh');
+            if (checkbox.checked) {
+                autoRefreshInterval = setInterval(refreshLive, 300000); // 5 minutes
+            } else {
+                if (autoRefreshInterval) {
+                    clearInterval(autoRefreshInterval);
+                    autoRefreshInterval = null;
+                }
+            }
+        }
+
+        async function submitManualEntry(event) {
+            event.preventDefault();
+            const msg = document.getElementById('formMessage');
+            msg.className = 'form-message';
+            msg.style.display = 'none';
+
+            const numbers = [
+                parseInt(document.getElementById('num1').value),
+                parseInt(document.getElementById('num2').value),
+                parseInt(document.getElementById('num3').value),
+                parseInt(document.getElementById('num4').value),
+                parseInt(document.getElementById('num5').value)
+            ];
+
+            // Validate uniqueness
+            if (new Set(numbers).size !== 5) {
+                msg.textContent = '❌ All 5 numbers must be unique.';
+                msg.className = 'form-message error';
+                return;
+            }
+
+            // Validate range
+            for (const n of numbers) {
+                if (isNaN(n) || n < 1 || n > 90) {
+                    msg.textContent = '❌ All numbers must be between 1 and 90.';
+                    msg.className = 'form-message error';
+                    return;
+                }
+            }
+
+            const bonusInput = document.getElementById('entryBonus').value;
+            const payload = {
+                draw_date: document.getElementById('entryDate').value,
+                draw_time: document.getElementById('entryTime').value || '16:00',
+                draw_name: document.getElementById('entryDrawName').value,
+                numbers: numbers,
+                bonus_number: bonusInput ? parseInt(bonusInput) : null
+            };
+
+            try {
+                const resp = await fetch('/api/manual-entry', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await resp.json();
+
+                if (data.success) {
+                    msg.textContent = `✅ Draw added successfully! (ID: ${data.draw_id})`;
+                    msg.className = 'form-message success';
+                    document.getElementById('manualEntryForm').reset();
+                    document.getElementById('entryTime').value = '16:00';
+                    loadLatestDraws();
+                } else {
+                    msg.textContent = `❌ ${data.error}`;
+                    msg.className = 'form-message error';
+                }
+            } catch (err) {
+                msg.textContent = '❌ Error submitting. Please try again.';
+                msg.className = 'form-message error';
+            }
+        }
+    </script>
+<script src="/static/js/live_sync.js"></script>
+{% include "_live_ticker.html" %}
+</body>
+</html>

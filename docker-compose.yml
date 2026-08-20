@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    container_name: ghana-lotto-web
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - lotto-data:/app/data
+    environment:
+      - FLASK_ENV=production
+      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY:-change-me-in-production}
+      - GUNICORN_WORKERS=4
+      - GUNICORN_TIMEOUT=120
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:5000/api/summary')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - lotto-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: ghana-lotto-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    networks:
+      - lotto-network
+
+volumes:
+  lotto-data:
+    driver: local
+
+networks:
+  lotto-network:
+    driver: bridge

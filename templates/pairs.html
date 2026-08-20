@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#fbbf24">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <title>Pairs & Groups — Ghana Lotto Analytics</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="disclaimer-banner" id="disclaimerBanner">
+        <span class="disclaimer-icon">⚠️</span>
+        <span class="disclaimer-text">{{ disclaimer }}</span>
+        <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">✕</button>
+    </div>
+
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <div class="brand-icon">🎱</div>
+            <div class="brand-text">
+                <h1>Ghana Lotto Analytics</h1>
+                <span class="brand-subtitle">Historical 5/90 Statistical Dashboard</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/history" class="nav-link">Results</a>
+            <a href="/lookup" class="nav-link">Number Lookup</a>
+            <a href="/pairs" class="nav-link active">Pairs & Groups</a>
+            <a href="/advanced" class="nav-link">Advanced</a>
+            <a href="/probability" class="nav-link">🧪 Probability</a>
+            <a href="/visualize" class="nav-link">🎨 Visualize</a>
+            <a href="/alerts" class="nav-link">🔔 Alerts</a>
+            <a href="/ml-patterns" class="nav-link"> ML Patterns</a>
+            <a href="/admin" class="nav-link">⚙️ Admin</a>
+            <a href="/live" class="nav-link">Live Feed</a>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="page-header">
+            <h2>🔗 Pairs & Group Co-occurrence Analysis</h2>
+            <p>Discover which numbers have historically appeared together most often.</p>
+        </div>
+
+        <div class="filter-bar inline">
+            <div class="filter-group">
+                <label>Show Top</label>
+                <select id="pairsTop" class="filter-input">
+                    <option value="25">Top 25</option>
+                    <option value="50" selected>Top 50</option>
+                    <option value="100">Top 100</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>From</label>
+                <input type="date" id="filterStart" class="filter-input">
+            </div>
+            <div class="filter-group">
+                <label>To</label>
+                <input type="date" id="filterEnd" class="filter-input">
+            </div>
+            <button class="filter-btn" onclick="loadPairs()">Analyze</button>
+            <a href="/export/pairs" class="export-btn">Export CSV</a>
+        </div>
+
+        <!-- Pairs Grid -->
+        <div class="card">
+            <div class="card-header">
+                <h2>🔗 Top Number Pairs</h2>
+                <span class="card-subtitle">Numbers that appeared together most frequently</span>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Number 1</th>
+                            <th>Number 2</th>
+                            <th>Co-occurrences</th>
+                            <th>Strength</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pairsBody">
+                        <tr><td colspan="5" class="loading-cell">Loading pair analysis...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Triplets Grid -->
+        <div class="card">
+            <div class="card-header">
+                <h2>🎯 Top Number Triplets</h2>
+                <span class="card-subtitle">Three numbers that appeared together most frequently</span>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Numbers</th>
+                            <th>Co-occurrences</th>
+                            <th>Strength</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tripletsBody">
+                        <tr><td colspan="4" class="loading-cell">Loading triplet analysis...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pairs Chart -->
+        <div class="card chart-card">
+            <div class="card-header">
+                <h2>📊 Top 20 Pairs Chart</h2>
+            </div>
+            <div class="chart-container wide">
+                <canvas id="pairsChart"></canvas>
+            </div>
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p class="footer-disclaimer">⚠️ <strong>Disclaimer:</strong> {{ disclaimer }}</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPairs();
+            loadTriplets();
+        });
+
+        async function loadPairs() {
+            const top = document.getElementById('pairsTop').value;
+            const start = document.getElementById('filterStart').value;
+            const end = document.getElementById('filterEnd').value;
+
+            let url = `/api/pairs?top=${top}`;
+            if (start) url += `&start_date=${start}`;
+            if (end) url += `&end_date=${end}`;
+
+            const resp = await fetch(url);
+            const data = await resp.json();
+
+            const tbody = document.getElementById('pairsBody');
+            tbody.innerHTML = '';
+            const maxCount = data.data.length > 0 ? data.data[0].count : 1;
+
+            data.data.forEach((pair, idx) => {
+                const tr = document.createElement('tr');
+                const strength = Math.round(pair.count / maxCount * 100);
+                tr.innerHTML = `
+                    <td>${idx + 1}</td>
+                    <td><span class="ball-small">${pair.number1}</span></td>
+                    <td><span class="ball-small">${pair.number2}</span></td>
+                    <td class="count-cell">${pair.count}</td>
+                    <td>
+                        <div class="strength-bar">
+                            <div class="strength-fill" style="width:${strength}%"></div>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            renderPairsChart(data.data.slice(0, 20));
+        }
+
+        async function loadTriplets() {
+            const resp = await fetch('/api/triplets?top=30');
+            const data = await resp.json();
+
+            const tbody = document.getElementById('tripletsBody');
+            tbody.innerHTML = '';
+            const maxCount = data.data.length > 0 ? data.data[0].count : 1;
+
+            data.data.forEach((triplet, idx) => {
+                const tr = document.createElement('tr');
+                const strength = Math.round(triplet.count / maxCount * 100);
+                tr.innerHTML = `
+                    <td>${idx + 1}</td>
+                    <td class="numbers-cell">
+                        <span class="ball-small">${triplet.number1}</span>
+                        <span class="ball-small">${triplet.number2}</span>
+                        <span class="ball-small">${triplet.number3}</span>
+                    </td>
+                    <td class="count-cell">${triplet.count}</td>
+                    <td>
+                        <div class="strength-bar">
+                            <div class="strength-fill" style="width:${strength}%"></div>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderPairsChart(pairs) {
+            const ctx = document.getElementById('pairsChart').getContext('2d');
+            if (window.pairsChartInstance) window.pairsChartInstance.destroy();
+
+            window.pairsChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: pairs.map(p => `${p.number1}-${p.number2}`),
+                    datasets: [{
+                        label: 'Co-occurrences',
+                        data: pairs.map(p => p.count),
+                        backgroundColor: pairs.map((_, i) => {
+                            const alpha = 1 - (i * 0.03);
+                            return `rgba(99, 102, 241, ${alpha})`;
+                        }),
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#94a3b8', font: { size: 10 } },
+                            grid: { display: false }
+                        },
+                        y: {
+                            ticks: { color: '#94a3b8' },
+                            grid: { color: 'rgba(148,163,184,0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+<script src="/static/js/live_sync.js"></script>
+{% include "_live_ticker.html" %}
+</body>
+</html>

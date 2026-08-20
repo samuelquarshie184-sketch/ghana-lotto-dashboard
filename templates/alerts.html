@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alert Center — Ghana Lotto Analytics</title>
+    <meta name="theme-color" content="#fbbf24">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/static/sw.js'); }
+    </script>
+</head>
+<body>
+    <div class="disclaimer-banner">
+        <span class="disclaimer-icon">⚠️</span>
+        <span class="disclaimer-text">{{ disclaimer }}</span>
+        <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">✕</button>
+    </div>
+
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <div class="brand-icon">🎱</div>
+            <div class="brand-text">
+                <h1>Ghana Lotto Analytics</h1>
+                <span class="brand-subtitle">Historical 5/90 Statistical Dashboard</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/advanced" class="nav-link">Advanced</a>
+            <a href="/probability" class="nav-link">🧪 Probability</a>
+            <a href="/visualize" class="nav-link">🎨 Visualize</a>
+            <a href="/alerts" class="nav-link active">🔔 Alerts</a>
+            <a href="/ml-patterns" class="nav-link"> ML Patterns</a>
+            <a href="/admin" class="nav-link">⚙️ Admin</a>
+            <a href="/live" class="nav-link">Live</a>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="page-header">
+            <h2>🔔 Alert Center — Pattern Monitor</h2>
+            <p>Configure alerts for statistical patterns. When patterns are detected, your browser will play a loud sound and show a notification. <strong>All alerts are for historical observation only.</strong></p>
+        </div>
+
+        <!-- Permission Request -->
+        <div class="card alert-permissions-card" id="permissionsCard">
+            <div class="card-header">
+                <h2>🔐 Browser Permissions</h2>
+            </div>
+            <div class="permissions-grid">
+                <div class="perm-item" id="permNotifications">
+                    <span class="perm-icon">🔔</span>
+                    <div class="perm-info">
+                        <strong>Desktop Notifications</strong>
+                        <span class="perm-status" id="notifStatus">Checking...</span>
+                    </div>
+                    <button class="filter-btn" onclick="requestNotificationPermission()">Enable</button>
+                </div>
+                <div class="perm-item" id="permSound">
+                    <span class="perm-icon">🔊</span>
+                    <div class="perm-info">
+                        <strong>Sound Alerts</strong>
+                        <span class="perm-status" id="soundStatus">Click test to enable audio</span>
+                    </div>
+                    <button class="filter-btn" onclick="testSound()">Test Sound</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alert Configuration -->
+        <div class="card">
+            <div class="card-header">
+                <h2>⚙️ Alert Rules</h2>
+                <span class="card-subtitle">Configure which patterns trigger alerts</span>
+            </div>
+            <div class="alert-rules" id="alertRules">
+                <div class="alert-rule" data-rule="hot_streak">
+                    <div class="rule-header">
+                        <input type="checkbox" id="rule_hot_streak" checked>
+                        <label for="rule_hot_streak">🔥 Hot Streak Alert</label>
+                    </div>
+                    <p class="rule-desc">A number appears in 3+ consecutive recent draws</p>
+                    <div class="rule-config">
+                        <label>Minimum streak:</label>
+                        <input type="number" min="2" max="10" value="3" id="hot_streak_min" class="filter-input" style="width:70px">
+                    </div>
+                </div>
+                <div class="alert-rule" data-rule="overdue">
+                    <div class="rule-header">
+                        <input type="checkbox" id="rule_overdue" checked>
+                        <label for="rule_overdue">⏳ Overdue Number Alert</label>
+                    </div>
+                    <p class="rule-desc">A number hasn't appeared for many draws</p>
+                    <div class="rule-config">
+                        <label>Minimum gap:</label>
+                        <input type="number" min="10" max="200" value="50" id="overdue_min" class="filter-input" style="width:70px">
+                    </div>
+                </div>
+                <div class="alert-rule" data-rule="frequency_spike">
+                    <div class="rule-header">
+                        <input type="checkbox" id="rule_frequency_spike">
+                        <label for="rule_frequency_spike">📈 Frequency Spike</label>
+                    </div>
+                    <p class="rule-desc">A number's frequency significantly exceeds expected average</p>
+                    <div class="rule-config">
+                        <label>Threshold (% above expected):</label>
+                        <input type="number" min="10" max="100" value="30" id="freq_spike_pct" class="filter-input" style="width:70px">
+                    </div>
+                </div>
+                <div class="alert-rule" data-rule="pair_pattern">
+                    <div class="rule-header">
+                        <input type="checkbox" id="rule_pair_pattern">
+                        <label for="rule_pair_pattern">🔗 Pair Repeat Alert</label>
+                    </div>
+                    <p class="rule-desc">A pair of numbers appears together 5+ times</p>
+                    <div class="rule-config">
+                        <label>Minimum co-occurrences:</label>
+                        <input type="number" min="3" max="20" value="5" id="pair_min" class="filter-input" style="width:70px">
+                    </div>
+                </div>
+                <div class="alert-rule" data-rule="watch_number">
+                    <div class="rule-header">
+                        <input type="checkbox" id="rule_watch_number">
+                        <label for="rule_watch_number">👁️ Watch Number Alert</label>
+                    </div>
+                    <p class="rule-desc">Get notified when a specific number appears in a new draw</p>
+                    <div class="rule-config">
+                        <label>Watch these numbers (comma-separated):</label>
+                        <input type="text" id="watch_numbers" class="filter-input" placeholder="e.g. 7, 14, 42" style="width:180px">
+                    </div>
+                </div>
+            </div>
+            <div class="alert-actions">
+                <button class="filter-btn" onclick="saveAlertRules()" style="background: linear-gradient(135deg, var(--accent-green), #059669)">💾 Save Rules</button>
+                <button class="filter-btn secondary" onclick="testAllAlerts()">🧪 Test All Alerts</button>
+                <button class="filter-btn" onclick="runPatternScan()" style="background: linear-gradient(135deg, var(--accent-purple), #7c3aed)">🔍 Scan Now</button>
+            </div>
+        </div>
+
+        <!-- Sound Settings -->
+        <div class="card">
+            <div class="card-header">
+                <h2>🔊 Sound Settings</h2>
+            </div>
+            <div class="sound-settings">
+                <div class="sound-option">
+                    <label>Alert Sound:</label>
+                    <select id="alertSound" class="filter-input">
+                        <option value="alarm">🚨 Alarm (Loud)</option>
+                        <option value="chime">🔔 Chime</option>
+                        <option value="siren">🚑 Siren</option>
+                        <option value="beep">📟 Beep Beep</option>
+                        <option value="drum">🥁 Drum Roll</option>
+                    </select>
+                    <button class="filter-btn secondary" onclick="previewSound()">▶ Preview</button>
+                </div>
+                <div class="sound-option">
+                    <label>Volume:</label>
+                    <input type="range" id="alertVolume" min="0" max="100" value="80" class="viz-slider" oninput="document.getElementById('volLabel').textContent=this.value+'%'">
+                    <span id="volLabel" class="slider-value">80%</span>
+                </div>
+                <div class="sound-option">
+                    <label>Repeat:</label>
+                    <select id="alertRepeat" class="filter-input">
+                        <option value="1">Once</option>
+                        <option value="3" selected>3 times</option>
+                        <option value="5">5 times</option>
+                        <option value="0">Until dismissed</option>
+                    </select>
+                </div>
+                <div class="sound-option">
+                    <label>Auto-scan interval:</label>
+                    <select id="autoScanInterval" class="filter-input">
+                        <option value="0">Disabled</option>
+                        <option value="60">Every 1 min</option>
+                        <option value="300" selected>Every 5 min</option>
+                        <option value="900">Every 15 min</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Alerts Log -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📋 Alert Log</h2>
+                <span class="card-subtitle" id="alertCount">0 alerts</span>
+                <button class="filter-btn secondary" onclick="clearAlertLog()">Clear</button>
+            </div>
+            <div class="alert-log" id="alertLog">
+                <div class="empty-state">
+                    <div class="empty-icon">🔕</div>
+                    <p>No alerts yet. Click "Scan Now" to check for patterns.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Alert Overlay (shown when alert triggers) -->
+    <div class="alert-overlay" id="alertOverlay">
+        <div class="alert-modal">
+            <div class="alert-modal-icon" id="alertModalIcon">🔔</div>
+            <h2 id="alertModalTitle">Pattern Detected!</h2>
+            <p id="alertModalMessage">—</p>
+            <div class="alert-modal-numbers" id="alertModalNumbers"></div>
+            <div class="alert-modal-actions">
+                <button class="filter-btn" onclick="dismissAlert()" style="background: linear-gradient(135deg, var(--accent-red), #dc2626); padding: 12px 32px; font-size: 1rem;">
+                    ✕ Dismiss
+                </button>
+                <button class="filter-btn secondary" onclick="dismissAlert()" style="padding: 12px 32px; font-size: 1rem;">
+                    View Details
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="main-footer">
+        <p class="footer-disclaimer">⚠️ <strong>Disclaimer:</strong> {{ disclaimer }}</p>
+    </footer>
+
+    <script src="/static/js/alerts.js"></script>
+<script src="/static/js/live_sync.js"></script>
+{% include "_live_ticker.html" %}
+</body>
+</html>

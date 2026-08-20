@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghana Lotto Analytics — Historical Dashboard</title>
+    <meta name="description" content="Historical 5/90 Ghana Lottery Statistical Dashboard">
+    <meta name="theme-color" content="#fbbf24">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+</head>
+<body>
+    <!-- Disclaimer Banner -->
+    <div class="disclaimer-banner" id="disclaimerBanner">
+        <span class="disclaimer-icon">⚠️</span>
+        <span class="disclaimer-text">{{ disclaimer }}</span>
+        <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">✕</button>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <div class="brand-icon">🎱</div>
+            <div class="brand-text">
+                <h1>Ghana Lotto Analytics</h1>
+                <span class="brand-subtitle">Historical 5/90 Statistical Dashboard</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link active">Dashboard</a>
+            <a href="/history" class="nav-link">Results</a>
+            <a href="/lookup" class="nav-link">Number Lookup</a>
+            <a href="/pairs" class="nav-link">Pairs & Groups</a>
+            <a href="/probability" class="nav-link">🧪 Probability</a>
+            <a href="/visualize" class="nav-link">🎨 Visualize</a>
+            <a href="/alerts" class="nav-link">🔔 Alerts</a>
+            <a href="/ml-patterns" class="nav-link"> ML Patterns</a>
+            <a href="/admin" class="nav-link">⚙️ Admin</a>
+            <a href="/live" class="nav-link">Live Feed</a>
+        </div>
+    </nav>
+
+    <!-- Ticker -->
+    <div class="results-ticker" id="resultsTicker">
+        <div class="ticker-label">LATEST</div>
+        <div class="ticker-track" id="tickerTrack">
+            <div class="ticker-loading">Loading latest draws...</div>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label>From</label>
+            <input type="date" id="filterStart" class="filter-input">
+        </div>
+        <div class="filter-group">
+            <label>To</label>
+            <input type="date" id="filterEnd" class="filter-input">
+        </div>
+        <div class="filter-group">
+            <label>Draw Type</label>
+            <select id="filterDrawType" class="filter-input">
+                <option value="">All Draws</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Period</label>
+            <select id="filterPeriod" class="filter-input">
+                <option value="">All Time</option>
+                <option value="30">Last 30 Days</option>
+                <option value="90">Last 90 Days</option>
+                <option value="180">Last 6 Months</option>
+                <option value="365">Last Year</option>
+            </select>
+        </div>
+        <button class="filter-btn" onclick="applyFilters()">Apply Filters</button>
+        <button class="filter-btn secondary" onclick="clearFilters()">Reset</button>
+    </div>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard-grid">
+        <!-- Summary Cards -->
+        <div class="card summary-cards">
+            <div class="summary-item">
+                <div class="summary-value" id="totalDraws">—</div>
+                <div class="summary-label">Total Draws</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-value" id="dateRange">—</div>
+                <div class="summary-label">Date Range</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-value" id="uniqueNumbers">—</div>
+                <div class="summary-label">Unique Numbers</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-value" id="drawTypes">—</div>
+                <div class="summary-label">Draw Types</div>
+            </div>
+        </div>
+
+        <!-- Hot Numbers -->
+        <div class="card hot-numbers-card">
+            <div class="card-header">
+                <h2>🔥 Hottest Numbers</h2>
+                <span class="card-subtitle">Most frequently drawn</span>
+            </div>
+            <div class="numbers-grid" id="hotNumbers">
+                <div class="loading-pulse">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Cold Numbers -->
+        <div class="card cold-numbers-card">
+            <div class="card-header">
+                <h2>❄️ Coldest Numbers</h2>
+                <span class="card-subtitle">Least frequently drawn</span>
+            </div>
+            <div class="numbers-grid" id="coldNumbers">
+                <div class="loading-pulse">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Frequency Heatmap -->
+        <div class="card heatmap-card">
+            <div class="card-header">
+                <h2>📊 Frequency Heatmap</h2>
+                <span class="card-subtitle">All 90 numbers by draw frequency</span>
+            </div>
+            <div class="heatmap-container" id="heatmapContainer">
+                <div class="loading-pulse">Loading heatmap...</div>
+            </div>
+        </div>
+
+        <!-- Frequency Chart -->
+        <div class="card chart-card">
+            <div class="card-header">
+                <h2>📈 Frequency Distribution</h2>
+                <span class="card-subtitle">Bar chart of all number frequencies</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="frequencyChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Overdue Numbers -->
+        <div class="card overdue-card">
+            <div class="card-header">
+                <h2>⏳ Overdue Numbers</h2>
+                <span class="card-subtitle">Longest gap since last appearance</span>
+            </div>
+            <div class="overdue-list" id="overdueList">
+                <div class="loading-pulse">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Gap Chart -->
+        <div class="card chart-card">
+            <div class="card-header">
+                <h2>📉 Gap Analysis</h2>
+                <span class="card-subtitle">Draws since each number last appeared</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="gapChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Top Pairs -->
+        <div class="card pairs-card">
+            <div class="card-header">
+                <h2>🔗 Top Number Pairs</h2>
+                <span class="card-subtitle">Most common co-occurrences</span>
+            </div>
+            <div class="pairs-list" id="pairsList">
+                <div class="loading-pulse">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Day of Week -->
+        <div class="card chart-card">
+            <div class="card-header">
+                <h2>📅 Day of Week Pattern</h2>
+                <span class="card-subtitle">Average numbers drawn per day</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="dayOfWeekChart"></canvas>
+            </div>
+        </div>
+    </main>
+
+    <!-- Export Bar -->
+    <div class="export-bar">
+        <h3>📥 Export Data</h3>
+        <div class="export-buttons">
+            <a href="/export/frequency" class="export-btn">Frequency CSV</a>
+            <a href="/export/draws" class="export-btn">Draws CSV</a>
+            <a href="/export/gaps" class="export-btn">Gaps CSV</a>
+            <a href="/export/pairs" class="export-btn">Pairs CSV</a>
+            <a href="/export/report" class="export-btn pdf">Full Report PDF</a>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+        <p class="footer-disclaimer">
+            ⚠️ <strong>Disclaimer:</strong> {{ disclaimer }}
+            This dashboard is for <strong>personal historical reference only</strong>.
+            No prediction or forecasting of future outcomes is made or implied.
+        </p>
+        <p class="footer-credit">Ghana Lotto Historical Analytics Dashboard &copy; 2024 — For Personal Use</p>
+    </footer>
+
+    <script src="/static/js/app.js"></script>
+    
+    <!-- PWA Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/static/sw.js')
+                .then(reg => console.log('SW registered:', reg.scope))
+                .catch(err => console.log('SW registration failed:', err));
+        }
+
+        // PWA Install Prompt
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            showInstallBanner();
+        });
+
+        function showInstallBanner() {
+            if (localStorage.getItem('pwa_dismissed')) return;
+            
+            const banner = document.createElement('div');
+            banner.className = 'pwa-install-banner show';
+            banner.innerHTML = `
+                <p>📱 Install Ghana Lotto Analytics on your device for quick access!</p>
+                <button class="pwa-install-btn" onclick="installPWA()">Install App</button>
+                <button class="pwa-dismiss-btn" onclick="dismissInstall(this)">Later</button>
+            `;
+            document.body.appendChild(banner);
+        }
+
+        async function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const result = await deferredPrompt.userChoice;
+                deferredPrompt = null;
+            }
+            document.querySelector('.pwa-install-banner')?.remove();
+        }
+
+        function dismissInstall(btn) {
+            btn.closest('.pwa-install-banner').remove();
+            localStorage.setItem('pwa_dismissed', 'true');
+        }
+    </script>
+<script src="/static/js/live_sync.js"></script>
+{% include "_live_ticker.html" %}
+</body>
+</html>

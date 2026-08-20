@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin — Ghana Lotto Analytics</title>
+    <meta name="theme-color" content="#fbbf24">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/static/sw.js'); }
+    </script>
+</head>
+<body>
+    <div class="disclaimer-banner">
+        <span class="disclaimer-icon">⚠️</span>
+        <span class="disclaimer-text">{{ disclaimer }}</span>
+        <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">✕</button>
+    </div>
+
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <div class="brand-icon">🎱</div>
+            <div class="brand-text">
+                <h1>Ghana Lotto Analytics</h1>
+                <span class="brand-subtitle">Historical 5/90 Statistical Dashboard</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/advanced" class="nav-link">Advanced</a>
+            <a href="/probability" class="nav-link">🧪 Probability</a>
+            <a href="/visualize" class="nav-link">🎨 Visualize</a>
+            <a href="/alerts" class="nav-link">🔔 Alerts</a>
+            <a href="/ml-patterns" class="nav-link"> ML Patterns</a>
+            <a href="/admin" class="nav-link active">⚙️ Admin</a>
+            <a href="/live" class="nav-link">Live</a>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="page-header">
+            <h2>⚙️ Admin Panel — Data Management</h2>
+            <p>Update your lottery data with real results from Ghana lottery sources, or manually enter draws.</p>
+        </div>
+
+        <!-- Database Status -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📊 Database Status</h2>
+            </div>
+            <div class="admin-stats" id="dbStatus">
+                <div class="loading-pulse">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Fetch Live Data -->
+        <div class="card">
+            <div class="card-header">
+                <h2>🌐 Fetch Live Results</h2>
+                <span class="card-subtitle">Scrape real Ghana lottery results from public sources</span>
+            </div>
+            <div class="admin-actions">
+                <button class="filter-btn" onclick="fetchLiveData()" id="fetchBtn" style="background: linear-gradient(135deg, var(--accent-blue), #4f46e5); padding: 12px 24px;">
+                    🔄 Fetch Latest Results
+                </button>
+                <button class="filter-btn secondary" onclick="clearOldData()" style="padding: 12px 24px;">
+                    ️ Clear Sample Data
+                </button>
+            </div>
+            <div class="fetch-result" id="fetchResult"></div>
+        </div>
+
+        <!-- Manual Entry -->
+        <div class="card">
+            <div class="card-header">
+                <h2>✏️ Manual Draw Entry</h2>
+                <span class="card-subtitle">Add draw results manually when scrapers miss them</span>
+            </div>
+            <form class="admin-form" id="manualForm" onsubmit="submitManualEntry(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="date" id="entryDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Time</label>
+                        <input type="time" id="entryTime" value="16:00">
+                    </div>
+                    <div class="form-group">
+                        <label>Draw Type</label>
+                        <select id="entryDrawName">
+                            <option value="Monday Special">Monday Special</option>
+                            <option value="Lucky Tuesday">Lucky Tuesday</option>
+                            <option value="Fortune Tuesday">Fortune Tuesday</option>
+                            <option value="Mid Week">Mid Week</option>
+                            <option value="Wednesday Weekly">Wednesday Weekly</option>
+                            <option value="Thursday Bonus">Thursday Bonus</option>
+                            <option value="Friday Bonanza">Friday Bonanza</option>
+                            <option value="National Weekly">National Weekly</option>
+                            <option value="Super Jackpot">Super Jackpot</option>
+                            <option value="General">General</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Winning Numbers (5 numbers, 1-90)</label>
+                    <div class="number-inputs">
+                        <input type="number" min="1" max="90" required placeholder="1" id="num1">
+                        <input type="number" min="1" max="90" required placeholder="2" id="num2">
+                        <input type="number" min="1" max="90" required placeholder="3" id="num3">
+                        <input type="number" min="1" max="90" required placeholder="4" id="num4">
+                        <input type="number" min="1" max="90" required placeholder="5" id="num5">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Bonus Number (optional)</label>
+                    <input type="number" min="1" max="90" id="entryBonus" placeholder="Bonus">
+                </div>
+                <button type="submit" class="filter-btn" style="background: linear-gradient(135deg, var(--accent-green), #059669); padding: 12px 24px;">
+                    ✅ Add Draw
+                </button>
+                <div class="form-message" id="formMessage"></div>
+            </form>
+        </div>
+
+        <!-- Latest Results -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📋 Latest Results in Database</h2>
+                <span class="card-subtitle" id="latestCount">Loading...</span>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Draw Name</th>
+                            <th>Numbers</th>
+                            <th>Bonus</th>
+                        </tr>
+                    </thead>
+                    <tbody id="latestResultsBody">
+                        <tr><td colspan="5" class="loading-cell">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Bulk Upload -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📤 Bulk Upload (CSV/Text)</h2>
+                <span class="card-subtitle">Paste data from 590mobile.com.gh or any source</span>
+            </div>
+            <div class="bulk-upload-info">
+                <p><strong>Format:</strong> One draw per line: <code>Date, DrawName, Num1, Num2, Num3, Num4, Num5, [Bonus]</code></p>
+                <p><strong>Example:</strong></p>
+                <pre>2026-07-07, Lucky Tuesday, 85, 21, 15, 32, 58
+2026-07-07, Tuesday Noon Rush, 13, 3, 78, 62, 19
+2026-07-06, Monday Special, 6, 81, 44, 67, 73</pre>
+            </div>
+            <textarea id="bulkData" class="bulk-textarea" rows="10" placeholder="Paste your data here..."></textarea>
+            <div class="admin-actions">
+                <button class="filter-btn" onclick="uploadBulkData()" style="background: linear-gradient(135deg, var(--accent-purple), #7c3aed); padding: 12px 24px;">
+                    📤 Upload Data
+                </button>
+                <button class="filter-btn secondary" onclick="downloadTemplate()" style="padding: 12px 24px;">
+                    📄 Download Template
+                </button>
+            </div>
+            <div class="fetch-result" id="bulkResult"></div>
+        </div>
+
+        <!-- Screenshot Upload -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📸 Screenshot Upload</h2>
+                <span class="card-subtitle">Upload screenshots from 590mobile.com.gh (manual review)</span>
+            </div>
+            <div class="screenshot-info">
+                <p>Upload screenshots of lottery results. The system will store them for manual data entry.</p>
+                <p><strong>Note:</strong> Screenshots require manual review. For automatic import, use the CSV upload above.</p>
+            </div>
+            <div class="screenshot-upload">
+                <input type="file" id="screenshotFile" accept="image/*" multiple>
+                <button class="filter-btn" onclick="uploadScreenshots()" style="padding: 12px 24px;">
+                     Upload Screenshots
+                </button>
+            </div>
+            <div class="screenshot-gallery" id="screenshotGallery"></div>
+        </div>
+
+        <!-- Sources Info -->
+        <div class="card info-card">
+            <div class="card-header">
+                <h2>ℹ️ Data Sources</h2>
+            </div>
+            <div class="info-content">
+                <p>The scraper fetches from these public sources:</p>
+                <ul>
+                    <li><strong>590mobile.com.gh</strong> — Primary source with 2026 data ✅</li>
+                    <li><strong>GhanaWeb Lottery</strong> — ghanaweb.com/GhanaHomePage/lottery/</li>
+                    <li><strong>NLA Ghana</strong> — nlaghana.com/results</li>
+                    <li><strong>LottoResults</strong> — lottoresults.co.za/ghana</li>
+                </ul>
+                <p class="info-note">
+                    <strong>590mobile.com.gh</strong> is now the primary source! It has real 2026 Ghana NLA results.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p class="footer-disclaimer">⚠️ <strong>Disclaimer:</strong> {{ disclaimer }}</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDBStatus();
+            loadLatestResults();
+            // Set today's date as default
+            document.getElementById('entryDate').valueAsDate = new Date();
+        });
+
+        async function loadDBStatus() {
+            try {
+                const resp = await fetch('/api/summary');
+                const data = await resp.json();
+                
+                document.getElementById('dbStatus').innerHTML = `
+                    <div class="admin-stat-grid">
+                        <div class="admin-stat">
+                            <span class="admin-stat-value">${data.summary.total_draws}</span>
+                            <span class="admin-stat-label">Total Draws</span>
+                        </div>
+                        <div class="admin-stat">
+                            <span class="admin-stat-value">${data.summary.earliest_date || 'N/A'}</span>
+                            <span class="admin-stat-label">Earliest Date</span>
+                        </div>
+                        <div class="admin-stat">
+                            <span class="admin-stat-value">${data.summary.latest_date || 'N/A'}</span>
+                            <span class="admin-stat-label">Latest Date</span>
+                        </div>
+                        <div class="admin-stat">
+                            <span class="admin-stat-value">${data.summary.draw_types.length}</span>
+                            <span class="admin-stat-label">Draw Types</span>
+                        </div>
+                    </div>
+                `;
+            } catch(err) {
+                document.getElementById('dbStatus').innerHTML = '<p class="error-text">Error loading stats</p>';
+            }
+        }
+
+        async function loadLatestResults() {
+            try {
+                const resp = await fetch('/api/draws?limit=20');
+                const data = await resp.json();
+                
+                const tbody = document.getElementById('latestResultsBody');
+                tbody.innerHTML = '';
+                
+                document.getElementById('latestCount').textContent = `${data.total} draws total`;
+                
+                data.data.forEach(draw => {
+                    const tr = document.createElement('tr');
+                    const numbers = draw.numbers.split(',').map(n => 
+                        `<span class="ball-small">${n.trim()}</span>`
+                    ).join('');
+                    
+                    tr.innerHTML = `
+                        <td>${draw.draw_date}</td>
+                        <td>${draw.draw_time || '—'}</td>
+                        <td><span class="draw-badge">${draw.draw_name}</span></td>
+                        <td class="numbers-cell">${numbers}</td>
+                        <td>${draw.bonus_number || '—'}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch(err) {
+                document.getElementById('latestResultsBody').innerHTML = 
+                    '<tr><td colspan="5" class="error-text">Error loading results</td></tr>';
+            }
+        }
+
+        async function fetchLiveData() {
+            const btn = document.getElementById('fetchBtn');
+            btn.disabled = true;
+            btn.innerHTML = '🔄 Fetching...';
+            
+            const resultDiv = document.getElementById('fetchResult');
+            resultDiv.innerHTML = '<div class="loading-pulse">Scraping live data from sources...</div>';
+            
+            try {
+                const resp = await fetch('/api/fetch-live', { method: 'POST' });
+                const data = await resp.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="success-message">
+                            ✅ Successfully fetched and imported <strong>${data.imported}</strong> new draws!
+                            ${data.message ? `<p>${data.message}</p>` : ''}
+                        </div>
+                    `;
+                    // Refresh displays
+                    loadDBStatus();
+                    loadLatestResults();
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error-message">
+                            ⚠️ ${data.message || 'No new results found. Sources may be unavailable.'}
+                        </div>
+                    `;
+                }
+            } catch(err) {
+                resultDiv.innerHTML = `
+                    <div class="error-message">
+                         Error fetching data: ${err.message}
+                    </div>
+                `;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '🔄 Fetch Latest Results';
+            }
+        }
+
+        async function clearOldData() {
+            if (!confirm('This will clear all sample data. Are you sure?')) {
+                return;
+            }
+            
+            try {
+                const resp = await fetch('/api/clear-data', { method: 'POST' });
+                const data = await resp.json();
+                
+                if (data.success) {
+                    alert('Sample data cleared! You can now fetch live data or add manually.');
+                    loadDBStatus();
+                    loadLatestResults();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch(err) {
+                alert('Error: ' + err.message);
+            }
+        }
+
+        async function submitManualEntry(event) {
+            event.preventDefault();
+            
+            const msg = document.getElementById('formMessage');
+            msg.className = 'form-message';
+            msg.style.display = 'none';
+            
+            const numbers = [
+                parseInt(document.getElementById('num1').value),
+                parseInt(document.getElementById('num2').value),
+                parseInt(document.getElementById('num3').value),
+                parseInt(document.getElementById('num4').value),
+                parseInt(document.getElementById('num5').value)
+            ];
+            
+            // Validate
+            if (new Set(numbers).size !== 5) {
+                msg.textContent = '❌ All 5 numbers must be unique.';
+                msg.className = 'form-message error';
+                msg.style.display = 'block';
+                return;
+            }
+            
+            for (const n of numbers) {
+                if (isNaN(n) || n < 1 || n > 90) {
+                    msg.textContent = '❌ All numbers must be between 1 and 90.';
+                    msg.className = 'form-message error';
+                    msg.style.display = 'block';
+                    return;
+                }
+            }
+            
+            const payload = {
+                draw_date: document.getElementById('entryDate').value,
+                draw_time: document.getElementById('entryTime').value || '16:00',
+                draw_name: document.getElementById('entryDrawName').value,
+                numbers: numbers,
+                bonus_number: document.getElementById('entryBonus').value ? 
+                    parseInt(document.getElementById('entryBonus').value) : null
+            };
+            
+            try {
+                const resp = await fetch('/api/manual-entry', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await resp.json();
+                
+                if (data.success) {
+                    msg.textContent = `✅ Draw added successfully!`;
+                    msg.className = 'form-message success';
+                    msg.style.display = 'block';
+                    document.getElementById('manualForm').reset();
+                    document.getElementById('entryDate').valueAsDate = new Date();
+                    document.getElementById('entryTime').value = '16:00';
+                    loadLatestResults();
+                    loadDBStatus();
+                } else {
+                    msg.textContent = ` ${data.error}`;
+                    msg.className = 'form-message error';
+                    msg.style.display = 'block';
+                }
+            } catch(err) {
+                msg.textContent = '❌ Error submitting. Please try again.';
+                msg.className = 'form-message error';
+                msg.style.display = 'block';
+            }
+        }
+
+        async function uploadBulkData() {
+            const data = document.getElementById('bulkData').value.trim();
+            if (!data) {
+                alert('Please paste some data first!');
+                return;
+            }
+            
+            const resultDiv = document.getElementById('bulkResult');
+            resultDiv.innerHTML = '<div class="loading-pulse">Processing...</div>';
+            
+            try {
+                const resp = await fetch('/api/bulk-upload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: data })
+                });
+                
+                const result = await resp.json();
+                
+                if (result.success) {
+                    resultDiv.innerHTML = `
+                        <div class="success-message">
+                            ✅ Successfully imported <strong>${result.imported}</strong> draws!
+                            ${result.errors && result.errors.length > 0 ? 
+                                `<p>Errors: ${result.errors.length}</p>` : ''}
+                        </div>
+                    `;
+                    loadLatestResults();
+                    loadDBStatus();
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error-message">
+                            ❌ ${result.message || 'Unknown error'}
+                        </div>
+                    `;
+                }
+            } catch(err) {
+                resultDiv.innerHTML = `
+                    <div class="error-message">
+                        ❌ Error: ${err.message}
+                    </div>
+                `;
+            }
+        }
+
+        function downloadTemplate() {
+            const template = `2026-07-07, Lucky Tuesday, 85, 21, 15, 32, 58
+2026-07-07, Tuesday Noon Rush, 13, 3, 78, 62, 19
+2026-07-06, Monday Special, 6, 81, 44, 67, 73
+2026-07-06, Monday Noon Rush, 26, 37, 13, 87, 83
+2026-07-05, Sunday Aseda, 53, 60, 66, 84, 83`;
+            
+            const blob = new Blob([template], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'lotto_upload_template.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        async function uploadScreenshots() {
+            const fileInput = document.getElementById('screenshotFile');
+            const files = fileInput.files;
+            
+            if (files.length === 0) {
+                alert('Please select at least one screenshot!');
+                return;
+            }
+            
+            const formData = new FormData();
+            for (let file of files) {
+                formData.append('screenshots', file);
+            }
+            
+            try {
+                const resp = await fetch('/api/upload-screenshots', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await resp.json();
+                
+                if (result.success) {
+                    alert(`✅ Uploaded ${result.count} screenshot(s)! They will be reviewed manually.`);
+                    loadScreenshots();
+                } else {
+                    alert('❌ Error: ' + result.message);
+                }
+            } catch(err) {
+                alert('❌ Error: ' + err.message);
+            }
+        }
+
+        async function loadScreenshots() {
+            try {
+                const resp = await fetch('/api/screenshots');
+                const data = await resp.json();
+                
+                const gallery = document.getElementById('screenshotGallery');
+                if (data.screenshots && data.screenshots.length > 0) {
+                    gallery.innerHTML = '<h3>Uploaded Screenshots</h3><div class="screenshot-grid">' +
+                        data.screenshots.map(s => `
+                            <div class="screenshot-item">
+                                <img src="${s.url}" alt="Screenshot" style="max-width:100%; border-radius:8px;">
+                                <p class="screenshot-date">${s.date}</p>
+                            </div>
+                        `).join('') + '</div>';
+                } else {
+                    gallery.innerHTML = '';
+                }
+            } catch(err) {
+                console.error('Error loading screenshots:', err);
+            }
+        }
+
+        // Load screenshots on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDBStatus();
+            loadLatestResults();
+            loadScreenshots();
+            document.getElementById('entryDate').valueAsDate = new Date();
+        });
+    </script>
+<script src="/static/js/live_sync.js"></script>
+{% include "_live_ticker.html" %}
+</body>
+</html>

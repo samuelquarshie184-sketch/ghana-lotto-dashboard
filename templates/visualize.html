@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizations — Ghana Lotto Analytics</title>
+    <meta name="theme-color" content="#fbbf24">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.6/standalone/umd/vis-network.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.8.5/dist/d3.min.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/static/sw.js'); }
+    </script>
+</head>
+<body>
+    <div class="disclaimer-banner">
+        <span class="disclaimer-icon">⚠️</span>
+        <span class="disclaimer-text">{{ disclaimer }}</span>
+        <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">✕</button>
+    </div>
+
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <div class="brand-icon">🎱</div>
+            <div class="brand-text">
+                <h1>Ghana Lotto Analytics</h1>
+                <span class="brand-subtitle">Historical 5/90 Statistical Dashboard</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/advanced" class="nav-link">Advanced</a>
+            <a href="/probability" class="nav-link">🧪 Probability</a>
+            <a href="/visualize" class="nav-link active">🎨 Visualize</a>
+            <a href="/alerts" class="nav-link">🔔 Alerts</a>
+            <a href="/ml-patterns" class="nav-link"> ML Patterns</a>
+            <a href="/admin" class="nav-link">⚙️ Admin</a>
+            <a href="/live" class="nav-link">Live</a>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="page-header">
+            <h2>🎨 Advanced Visualizations</h2>
+            <p>Interactive visual exploration of number relationships, timelines, and patterns.</p>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="viz-tabs">
+            <button class="viz-tab active" data-tab="network" onclick="switchTab('network')">🕸️ Network Graph</button>
+            <button class="viz-tab" data-tab="wheel" onclick="switchTab('wheel')">🎡 Number Wheel</button>
+            <button class="viz-tab" data-tab="timeline" onclick="switchTab('timeline')">📅 Animated Timeline</button>
+            <button class="viz-tab" data-tab="radar" onclick="switchTab('radar')">📡 Radar Analysis</button>
+            <button class="viz-tab" data-tab="bubble" onclick="switchTab('bubble')">🫧 Bubble Map</button>
+        </div>
+
+        <!-- 1. Network Graph -->
+        <div class="viz-panel active" id="panel-network">
+            <div class="card wide-card">
+                <div class="card-header">
+                    <h2>🕸️ Number Relationship Network</h2>
+                    <span class="card-subtitle">Interactive graph showing which numbers appear together most often</span>
+                </div>
+                <div class="viz-controls">
+                    <div class="filter-group">
+                        <label>Min Co-occurrences</label>
+                        <input type="range" id="networkThreshold" min="1" max="10" value="3" 
+                               oninput="updateNetwork()" class="viz-slider">
+                        <span id="thresholdLabel" class="slider-value">3</span>
+                    </div>
+                    <div class="filter-group">
+                        <label>Top Numbers</label>
+                        <select id="networkTopN" class="filter-input" onchange="updateNetwork()">
+                            <option value="20">Top 20</option>
+                            <option value="30" selected>Top 30</option>
+                            <option value="40">Top 40</option>
+                            <option value="50">Top 50</option>
+                        </select>
+                    </div>
+                    <button class="filter-btn" onclick="updateNetwork()">Refresh</button>
+                </div>
+                <div class="network-container" id="networkGraph">
+                    <div class="loading-pulse">Building network graph...</div>
+                </div>
+                <div class="network-legend">
+                    <span class="legend-item"><span class="legend-dot hot"></span> Hot numbers</span>
+                    <span class="legend-item"><span class="legend-dot cold"></span> Cold numbers</span>
+                    <span class="legend-item"><span class="legend-line thick"></span> Strong pair</span>
+                    <span class="legend-item"><span class="legend-line thin"></span> Weak pair</span>
+                    <p class="viz-note">Drag nodes to rearrange. Hover for details. Click a number for history.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Number Wheel -->
+        <div class="viz-panel" id="panel-wheel">
+            <div class="card wide-card">
+                <div class="card-header">
+                    <h2>🎡 Number Wheel</h2>
+                    <span class="card-subtitle">Circular visualization of all 90 numbers by frequency</span>
+                </div>
+                <div class="viz-controls">
+                    <div class="filter-group">
+                        <label>Color By</label>
+                        <select id="wheelColorBy" class="filter-input" onchange="updateWheel()">
+                            <option value="frequency">Frequency</option>
+                            <option value="gap">Current Gap</option>
+                            <option value="odd-even">Odd/Even</option>
+                            <option value="decade">Decade Group</option>
+                        </select>
+                    </div>
+                    <button class="filter-btn" onclick="updateWheel()">Redraw</button>
+                </div>
+                <div class="wheel-container" id="numberWheel">
+                    <div class="loading-pulse">Building number wheel...</div>
+                </div>
+                <div class="wheel-tooltip" id="wheelTooltip"></div>
+            </div>
+        </div>
+
+        <!-- 3. Animated Timeline -->
+        <div class="viz-panel" id="panel-timeline">
+            <div class="card wide-card">
+                <div class="card-header">
+                    <h2>📅 Animated Draw Timeline</h2>
+                    <span class="card-subtitle">Watch draws unfold over time</span>
+                </div>
+                <div class="viz-controls">
+                    <div class="filter-group">
+                        <label>Speed</label>
+                        <select id="timelineSpeed" class="filter-input">
+                            <option value="1000">Slow</option>
+                            <option value="500" selected>Normal</option>
+                            <option value="200">Fast</option>
+                            <option value="50">Ultra Fast</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Highlight Number</label>
+                        <input type="number" id="timelineHighlight" min="1" max="90" 
+                               class="filter-input" placeholder="Any (1-90)" style="width:120px">
+                    </div>
+                    <button class="filter-btn" id="timelinePlayBtn" onclick="toggleTimeline()">▶ Play</button>
+                    <button class="filter-btn secondary" onclick="resetTimeline()">↺ Reset</button>
+                </div>
+                <div class="timeline-container" id="timelineContainer">
+                    <div class="timeline-display" id="timelineDisplay">
+                        <div class="timeline-current" id="timelineCurrent">
+                            <div class="timeline-date" id="timelineDate">—</div>
+                            <div class="timeline-balls" id="timelineBalls"></div>
+                            <div class="timeline-draw-name" id="timelineDrawName">—</div>
+                        </div>
+                        <div class="timeline-progress">
+                            <div class="timeline-progress-bar" id="timelineProgressBar" style="width:0%"></div>
+                        </div>
+                        <div class="timeline-counter">
+                            Draw <span id="timelineCounter">0</span> of <span id="timelineTotal">0</span>
+                        </div>
+                    </div>
+                    <div class="timeline-history" id="timelineHistory"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Radar Analysis -->
+        <div class="viz-panel" id="panel-radar">
+            <div class="card wide-card">
+                <div class="card-header">
+                    <h2>📡 Radar Analysis</h2>
+                    <span class="card-subtitle">Multi-dimensional comparison of number characteristics</span>
+                </div>
+                <div class="viz-controls">
+                    <div class="filter-group">
+                        <label>Compare Numbers</label>
+                        <div class="number-inputs">
+                            <input type="number" min="1" max="90" value="7" id="radarNum1" class="filter-input" style="width:70px">
+                            <input type="number" min="1" max="90" value="42" id="radarNum2" class="filter-input" style="width:70px">
+                            <input type="number" min="1" max="90" value="77" id="radarNum3" class="filter-input" style="width:70px">
+                        </div>
+                    </div>
+                    <button class="filter-btn" onclick="updateRadar()">Compare</button>
+                </div>
+                <div class="radar-container">
+                    <div class="chart-container-lg">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+                <div class="radar-legend" id="radarLegend"></div>
+            </div>
+        </div>
+
+        <!-- 5. Bubble Map -->
+        <div class="viz-panel" id="panel-bubble">
+            <div class="card wide-card">
+                <div class="card-header">
+                    <h2>🫧 Frequency Bubble Map</h2>
+                    <span class="card-subtitle">Numbers sized by frequency, colored by gap</span>
+                </div>
+                <div class="viz-controls">
+                    <div class="filter-group">
+                        <label>Size By</label>
+                        <select id="bubbleSizeBy" class="filter-input" onchange="updateBubble()">
+                            <option value="frequency">Frequency</option>
+                            <option value="gap">Gap</option>
+                        </select>
+                    </div>
+                    <button class="filter-btn" onclick="updateBubble()">Redraw</button>
+                </div>
+                <div class="bubble-container" id="bubbleMap">
+                    <div class="loading-pulse">Building bubble map...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p class="footer-disclaimer">⚠️ <strong>Disclaimer:</strong> {{ disclaimer }}</p>
+    </footer>
+
+    <script src="/static/js/visualize.js"></script>
+<script src="/static/js/live_sync.js"></script>
+{% include "_live_ticker.html" %}
+</body>
+</html>

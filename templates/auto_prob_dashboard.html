@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Probability vs Actual — Ghana Lotto Analytics</title>
+    <meta name="theme-color" content="#fbbf24">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/static/sw.js'); }</script>
+</head>
+<body>
+    <div class="disclaimer-banner">
+        <span class="disclaimer-icon">⚠️</span>
+        <span class="disclaimer-text">{{ disclaimer }}</span>
+        <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">✕</button>
+    </div>
+
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <div class="brand-icon">🎱</div>
+            <div class="brand-text">
+                <h1>Ghana Lotto Analytics</h1>
+                <span class="brand-subtitle">Probability vs Actual Results</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/probability" class="nav-link"> Probability</a>
+            <a href="/auto-prob-dashboard" class="nav-link active"> Prob vs Actual</a>
+            <a href="/tracker" class="nav-link">✅ Tracker</a>
+            <a href="/ml-patterns" class="nav-link"> ML Patterns</a>
+            <a href="/admin" class="nav-link">️ Admin</a>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="page-header">
+            <h2> Probability vs Actual Draws</h2>
+            <p>Real-time accuracy tracking — which probability methods actually match real draws?</p>
+        </div>
+
+        <!-- Overall Stats -->
+        <div class="card summary-cards">
+            <div class="summary-item">
+                <div class="summary-value" id="overallHitRate">—</div>
+                <div class="summary-label">Overall Hit Rate</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-value" id="totalChecked">—</div>
+                <div class="summary-label">Predictions Checked</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-value" id="bestMethod">—</div>
+                <div class="summary-label">Best Method</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-value" id="avgMatches">—</div>
+                <div class="summary-label">Avg Matches/Draw</div>
+            </div>
+        </div>
+
+        <!-- Advice Box -->
+        <div class="card advice-card" id="adviceCard" style="display:none;">
+            <div class="card-header">
+                <h2>💡 System Advice</h2>
+            </div>
+            <div id="adviceContent"></div>
+        </div>
+
+        <!-- Method Accuracy Table -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📊 Accuracy by Method</h2>
+                <span class="card-subtitle">Sorted by hit rate (best first)</span>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Method</th>
+                            <th>Checked</th>
+                            <th>Hits (2+)</th>
+                            <th>Partial (1)</th>
+                            <th>Misses (0)</th>
+                            <th>Hit Rate</th>
+                            <th>Avg Matches</th>
+                            <th>Rating</th>
+                        </tr>
+                    </thead>
+                    <tbody id="methodTable">
+                        <tr><td colspan="8" class="loading-cell">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Hit Rate Chart -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📈 Hit Rate Comparison</h2>
+            </div>
+            <div class="chart-container">
+                <canvas id="hitRateChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Recent Checks -->
+        <div class="card">
+            <div class="card-header">
+                <h2>🕐 Recent Probability Checks</h2>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Draw</th>
+                            <th>Method</th>
+                            <th>Predicted</th>
+                            <th>Actual</th>
+                            <th>Matches</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentChecks">
+                        <tr><td colspan="7" class="loading-cell">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="disclaimer-box">
+            <strong>⚠️ Honest Note:</strong> This shows REAL historical accuracy. If hit rates are low (they usually are for random draws), it confirms lottery is random. High hit rates don't guarantee future success. Use this data honestly.
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p class="footer-disclaimer">⚠️ <strong>Disclaimer:</strong> {{ disclaimer }}</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', loadDashboard);
+
+        async function loadDashboard() {
+            await Promise.all([
+                loadAdvice(),
+                loadMethodTable(),
+                loadRecentChecks()
+            ]);
+        }
+
+        async function loadAdvice() {
+            try {
+                const resp = await fetch('/api/auto-prob/advice');
+                const data = await resp.json();
+                
+                if (data.total_predictions_checked === 0) {
+                    document.getElementById('adviceCard').style.display = 'block';
+                    document.getElementById('adviceContent').innerHTML = `
+                        <p>${data.message}</p>
+                        <p>Go to <a href="/admin">Admin</a> and fetch latest draws to start building data.</p>
+                    `;
+                    return;
+                }
+                
+                document.getElementById('overallHitRate').textContent = data.overall_hit_rate + '%';
+                document.getElementById('totalChecked').textContent = data.total_predictions_checked;
+                document.getElementById('bestMethod').textContent = data.best_method ? data.best_method.method : '—';
+                
+                // Calculate avg matches
+                let totalMatches = 0, total = 0;
+                data.methods.forEach(m => {
+                    totalMatches += m.avg_matches * m.total;
+                    total += m.total;
+                });
+                const avg = total > 0 ? (totalMatches / total).toFixed(2) : 0;
+                document.getElementById('avgMatches').textContent = avg;
+                
+                // Show advice
+                const adviceHtml = data.methods.map(m => `
+                    <div class="advice-item ${m.rating}">
+                        <div class="advice-method">${m.method}</div>
+                        <div class="advice-stats">
+                            Hit rate: <strong>${m.hit_rate}%</strong> | 
+                            ${m.hits} hits, ${m.partial} partial, ${m.misses} misses |
+                            Avg ${m.avg_matches} matches
+                        </div>
+                        <div class="advice-text">${m.advice}</div>
+                    </div>
+                `).join('');
+                
+                document.getElementById('adviceCard').style.display = 'block';
+                document.getElementById('adviceContent').innerHTML = adviceHtml;
+                
+            } catch(err) {
+                console.error('Error loading advice:', err);
+            }
+        }
+
+        async function loadMethodTable() {
+            try {
+                const resp = await fetch('/api/auto-prob/advice');
+                const data = await resp.json();
+                
+                const tbody = document.getElementById('methodTable');
+                
+                if (!data.methods || data.methods.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="loading-cell">No data yet</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = data.methods.map(m => `
+                    <tr>
+                        <td><strong>${m.method}</strong></td>
+                        <td>${m.total}</td>
+                        <td>${m.hits}</td>
+                        <td>${m.partial}</td>
+                        <td>${m.misses}</td>
+                        <td><strong>${m.hit_rate}%</strong></td>
+                        <td>${m.avg_matches}</td>
+                        <td><span class="rating-badge ${m.rating}">${m.rating.toUpperCase()}</span></td>
+                    </tr>
+                `).join('');
+                
+                // Render chart
+                renderHitRateChart(data.methods);
+                
+            } catch(err) {
+                console.error('Error loading method table:', err);
+            }
+        }
+
+        async function loadRecentChecks() {
+            try {
+                const resp = await fetch('/api/prediction-stats/checked?limit=20');
+                const data = await resp.json();
+                
+                const tbody = document.getElementById('recentChecks');
+                
+                if (!data.data || data.data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">No checks yet</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = data.data.slice(0, 20).map(p => {
+                    const statusClass = p.status === 'hit' ? 'status-hit' : 
+                                       p.status === 'partial' ? 'status-partial' : 'status-miss';
+                    return `
+                    <tr>
+                        <td>${p.draw_date}</td>
+                        <td><span class="draw-badge">${p.draw_name}</span></td>
+                        <td>${p.method}</td>
+                        <td class="numbers-cell">${p.predicted_numbers.split(',').map(n => `<span class="ball-small">${n.trim()}</span>`).join('')}</td>
+                        <td class="numbers-cell">${p.actual_numbers.split(',').map(n => `<span class="ball-small">${n.trim()}</span>`).join('')}</td>
+                        <td><strong>${p.matches}</strong>/5</td>
+                        <td><span class="status-badge ${statusClass}">${p.status.toUpperCase()}</span></td>
+                    </tr>
+                `}).join('');
+                
+            } catch(err) {
+                console.error('Error loading recent checks:', err);
+            }
+        }
+
+        function renderHitRateChart(methods) {
+            const ctx = document.getElementById('hitRateChart').getContext('2d');
+            
+            if (window.hitRateChart) window.hitRateChart.destroy();
+            
+            window.hitRateChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: methods.map(m => m.method),
+                    datasets: [{
+                        label: 'Hit Rate (%)',
+                        data: methods.map(m => m.hit_rate),
+                        backgroundColor: methods.map(m => 
+                            m.rating === 'excellent' ? '#34d399' :
+                            m.rating === 'good' ? '#6366f1' :
+                            m.rating === 'moderate' ? '#fbbf24' : '#f87171'
+                        ),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+                        y: { 
+                            ticks: { color: '#94a3b8', callback: v => v + '%' },
+                            grid: { color: 'rgba(148,163,184,0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+<script src="/static/js/live_sync.js"></script>
+{% include "_live_ticker.html" %}
+</body>
+</html>

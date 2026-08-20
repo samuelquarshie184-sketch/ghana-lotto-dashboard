@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Result Tracker — Ghana Lotto Analytics</title>
+    <meta name="theme-color" content="#fbbf24">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/static/sw.js'); }</script>
+</head>
+<body>
+    <div class="disclaimer-banner">
+        <span class="disclaimer-icon">⚠️</span>
+        <span class="disclaimer-text">{{ disclaimer }}</span>
+        <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">✕</button>
+    </div>
+
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <div class="brand-icon"></div>
+            <div class="brand-text">
+                <h1>Ghana Lotto Analytics</h1>
+                <span class="brand-subtitle">Real Statistical Analysis + Result Verification</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/probability" class="nav-link"> Probability</a>
+            <a href="/auto-prob-dashboard" class="nav-link"> Prob vs Actual</a>
+            <a href="/tracker" class="nav-link active">✅ Tracker</a>
+            <a href="/ml-patterns" class="nav-link"> ML Patterns</a>
+            <a href="/admin" class="nav-link">️ Admin</a>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="page-header">
+            <h2>✅ Result Verification Tracker</h2>
+            <p>Records probability picks and checks them against ACTUAL draw outcomes. Real audit trail — no simulation.</p>
+        </div>
+
+        <!-- Accuracy Summary -->
+        <div class="card summary-cards">
+            <div class="summary-item">
+                <div class="summary-value" id="totalChecked">0</div>
+                <div class="summary-label">Predictions Checked</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-value" id="hitRate">0%</div>
+                <div class="summary-label">Hit Rate (2+ matches)</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-value" id="partialRate">0%</div>
+                <div class="summary-label">Partial (1 match)</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-value" id="avgMatches">0</div>
+                <div class="summary-label">Avg Matches per Draw</div>
+            </div>
+        </div>
+
+        <!-- Record New Prediction -->
+        <div class="card">
+            <div class="card-header">
+                <h2> Record a Probability Pick</h2>
+                <span class="card-subtitle">Before a draw — record what the analysis suggests</span>
+            </div>
+            <form class="admin-form" id="recordForm" onsubmit="recordPick(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Target Draw Date</label>
+                        <input type="date" id="targetDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Draw Type</label>
+                        <select id="targetDrawName" required>
+                            <option value="Monday Special">Monday Special</option>
+                            <option value="Lucky Tuesday">Lucky Tuesday</option>
+                            <option value="Fortune Tuesday">Fortune Tuesday</option>
+                            <option value="Mid Week">Mid Week</option>
+                            <option value="Wednesday Weekly">Wednesday Weekly</option>
+                            <option value="Thursday Bonus">Thursday Bonus</option>
+                            <option value="Friday Bonanza">Friday Bonanza</option>
+                            <option value="National Weekly">National Weekly</option>
+                            <option value="Super Jackpot">Super Jackpot</option>
+                            <option value="Sunday Aseda">Sunday Aseda</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Pick Method</label>
+                        <select id="pickMethod" required>
+                            <option value="hot_numbers">Hot Numbers (most frequent)</option>
+                            <option value="cold_numbers">Cold Numbers (least frequent)</option>
+                            <option value="overdue">Overdue Numbers</option>
+                            <option value="trending_up">Trending Up</option>
+                            <option value="top_pairs">Top Pairs</option>
+                            <option value="mixed">Mixed Strategy</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Your 5 Numbers (1-90, unique)</label>
+                    <div class="number-inputs">
+                        <input type="number" min="1" max="90" required id="pick1">
+                        <input type="number" min="1" max="90" required id="pick2">
+                        <input type="number" min="1" max="90" required id="pick3">
+                        <input type="number" min="1" max="90" required id="pick4">
+                        <input type="number" min="1" max="90" required id="pick5">
+                    </div>
+                </div>
+                <button type="submit" class="filter-btn" style="background: linear-gradient(135deg, var(--accent-blue), #4f46e5); padding: 12px 24px;">
+                    📝 Record Pick
+                </button>
+                <div class="form-message" id="recordMsg"></div>
+            </form>
+        </div>
+
+        <!-- Auto-Check Results -->
+        <div class="card">
+            <div class="card-header">
+                <h2> Check Pick Against Actual Draw</h2>
+                <span class="card-subtitle">After a draw — verify if picks matched</span>
+            </div>
+            <form class="admin-form" id="checkForm" onsubmit="checkResult(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Pick ID (from list below)</label>
+                        <input type="number" id="checkPickId" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Actual Numbers (comma-separated)</label>
+                        <input type="text" id="actualNumbers" required placeholder="e.g. 7, 14, 23, 45, 68">
+                    </div>
+                </div>
+                <button type="submit" class="filter-btn" style="background: linear-gradient(135deg, var(--accent-green), #059669); padding: 12px 24px;">
+                    ✅ Check Result
+                </button>
+                <div class="form-message" id="checkMsg"></div>
+            </form>
+        </div>
+
+        <!-- Pending Picks -->
+        <div class="card">
+            <div class="card-header">
+                <h2>⏳ Pending Picks (Awaiting Draw)</h2>
+                <span class="card-subtitle" id="pendingCount">Loading...</span>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Date</th>
+                            <th>Draw Type</th>
+                            <th>Method</th>
+                            <th>Numbers</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pendingBody">
+                        <tr><td colspan="6" class="loading-cell">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Checked Results -->
+        <div class="card">
+            <div class="card-header">
+                <h2>✅ Checked Results (Audit Trail)</h2>
+                <span class="card-subtitle">Real verification against actual draws</span>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Date</th>
+                            <th>Predicted</th>
+                            <th>Actual</th>
+                            <th>Matches</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="checkedBody">
+                        <tr><td colspan="6" class="loading-cell">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Accuracy by Method -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📊 Accuracy by Method</h2>
+                <span class="card-subtitle">Which strategy performs best historically?</span>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Method</th>
+                            <th>Total Checked</th>
+                            <th>Hits (2+)</th>
+                            <th>Partial (1)</th>
+                            <th>Misses (0)</th>
+                            <th>Avg Matches</th>
+                        </tr>
+                    </thead>
+                    <tbody id="methodBody">
+                        <tr><td colspan="6" class="loading-cell">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="disclaimer-box">
+            <strong>⚠️ Audit Note:</strong> This tracker records predictions BEFORE draws and verifies against ACTUAL outcomes. This is a real audit trail, not a simulation. Lottery draws are random — even a "good" hit rate doesn't imply predictability. Use this data honestly.
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p class="footer-disclaimer">⚠️ <strong>Disclaimer:</strong> {{ disclaimer }}</p>
+    </footer>
+
+    <script src="/static/js/tracker.js"></script>
+<script src="/static/js/live_sync.js"></script>
+{% include "_live_ticker.html" %}
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Probability Analysis - Ghana Lotto</title>
+    <meta name="theme-color" content="#fbbf24">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/static/sw.js'); }
+    </script>
+</head>
+<body>
+    <div class="disclaimer-banner">
+        <span class="disclaimer-icon">⚠️</span>
+        <span class="disclaimer-text">{{ disclaimer }}</span>
+        <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">✕</button>
+    </div>
+
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <div class="brand-icon">🎱</div>
+            <div class="brand-text">
+                <h1>Ghana Lotto Analytics</h1>
+                <span class="brand-subtitle">Real Statistical Analysis</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/advanced" class="nav-link">Advanced</a>
+            <a href="/visualize" class="nav-link">🎨 Visualize</a>
+            <a href="/probability" class="nav-link active">📊 Probability</a>
+            <a href="/alerts" class="nav-link">🔔 Alerts</a>
+            <a href="/ml-patterns" class="nav-link"> ML Patterns</a>
+            <a href="/admin" class="nav-link">️ Admin</a>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="page-header">
+            <h2>📊 Probability Analysis - Ghana NLA Lottery</h2>
+            <p>Real statistical analysis based on historical draws from 590mobile.com.gh</p>
+            <p class="source-note">Data Source: 590mobile.com.gh API</p>
+        </div>
+
+        <!-- Draw Type Filter -->
+        <div class="filter-bar inline">
+            <div class="filter-group">
+                <label>Draw Type</label>
+                <select id="drawTypeFilter" class="filter-input">
+                    <option value="">All Draw Types</option>
+                    <option value="Sunday Aseda">Sunday Aseda</option>
+                    <option value="National Weekly">National Weekly</option>
+                    <option value="Monday Special">Monday Special</option>
+                    <option value="Monday Noon Rush">Monday Noon Rush</option>
+                    <option value="Lucky Tuesday">Lucky Tuesday</option>
+                    <option value="Fortune Tuesday">Fortune Tuesday</option>
+                    <option value="Tuesday Noon Rush">Tuesday Noon Rush</option>
+                    <option value="Midweek">Midweek</option>
+                    <option value="Wednesday Noon Rush">Wednesday Noon Rush</option>
+                    <option value="Thursday Noon Rush">Thursday Noon Rush</option>
+                    <option value="Friday Bonanza">Friday Bonanza</option>
+                    <option value="Saturday Noon Rush">Saturday Noon Rush</option>
+                </select>
+            </div>
+            <button class="filter-btn" onclick="loadProbability()">🔄 Update Analysis</button>
+            <button class="filter-btn secondary" onclick="loadAllDrawTypes()">📋 All Types</button>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="card summary-cards">
+            <div class="summary-item">
+                <div class="summary-value" id="totalDraws">—</div>
+                <div class="summary-label">Total Draws Analyzed</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-value" id="dateRange">—</div>
+                <div class="summary-label">Date Range</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-value" id="avgProbability">5.56%</div>
+                <div class="summary-label">Expected Probability</div>
+            </div>
+        </div>
+
+        <!-- Hot Numbers -->
+        <div class="card">
+            <div class="card-header">
+                <h2>🔥 Hot Numbers (Most Frequent)</h2>
+                <span class="card-subtitle">Numbers appearing most often</span>
+            </div>
+            <div class="numbers-grid" id="hotNumbers">
+                <div class="loading-pulse">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Cold Numbers -->
+        <div class="card">
+            <div class="card-header">
+                <h2>❄️ Cold Numbers (Least Frequent)</h2>
+                <span class="card-subtitle">Numbers appearing least often</span>
+            </div>
+            <div class="numbers-grid" id="coldNumbers">
+                <div class="loading-pulse">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Overdue Numbers -->
+        <div class="card">
+            <div class="card-header">
+                <h2>⏳ Overdue Numbers</h2>
+                <span class="card-subtitle">Numbers that haven't appeared in many draws</span>
+            </div>
+            <div class="overdue-list" id="overdueNumbers">
+                <div class="loading-pulse">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Pair Analysis -->
+        <div class="card">
+            <div class="card-header">
+                <h2>🔗 Top Number Pairs</h2>
+                <span class="card-subtitle">Numbers that appear together most often</span>
+            </div>
+            <div class="pairs-list" id="topPairs">
+                <div class="loading-pulse">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Draw Type Breakdown -->
+        <div class="card">
+            <div class="card-header">
+                <h2> Draw Type Analysis</h2>
+                <span class="card-subtitle">Statistics by draw type</span>
+            </div>
+            <div id="drawTypeBreakdown">
+                <div class="loading-pulse">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Recent Trends -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📈 Recent Trends</h2>
+                <span class="card-subtitle">Numbers trending up vs down</span>
+            </div>
+            <div class="trends-container">
+                <div class="trend-section">
+                    <h3>↗️ Trending Up (Last 30 draws)</h3>
+                    <div class="numbers-grid" id="trendingUp"></div>
+                </div>
+                <div class="trend-section">
+                    <h3>↘️ Trending Down (Last 30 draws)</h3>
+                    <div class="numbers-grid" id="trendingDown"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Frequency Chart -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📊 Frequency Distribution</h2>
+                <span class="card-subtitle">All 90 numbers by frequency</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="frequencyChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Disclaimer Footer -->
+        <div class="disclaimer-box">
+            <strong>⚠️ Important:</strong> This is statistical analysis of historical data. Lottery draws are random and independent events. Past results do not influence future outcomes. Each draw has the same probability regardless of history. This tool is for educational and entertainment purposes only.
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p class="footer-disclaimer">⚠️ <strong>Disclaimer:</strong> {{ disclaimer }}</p>
+    </footer>
+
+    <script src="/static/js/probability.js"></script>
+<script src="/static/js/live_sync.js"></script>
+{% include "_live_ticker.html" %}
+</body>
+</html>

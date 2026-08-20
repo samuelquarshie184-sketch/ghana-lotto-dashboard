@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#fbbf24">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <title>Number Lookup — Ghana Lotto Analytics</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="disclaimer-banner" id="disclaimerBanner">
+        <span class="disclaimer-icon">⚠️</span>
+        <span class="disclaimer-text">{{ disclaimer }}</span>
+        <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">✕</button>
+    </div>
+
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <div class="brand-icon">🎱</div>
+            <div class="brand-text">
+                <h1>Ghana Lotto Analytics</h1>
+                <span class="brand-subtitle">Historical 5/90 Statistical Dashboard</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/history" class="nav-link">Results</a>
+            <a href="/lookup" class="nav-link active">Number Lookup</a>
+            <a href="/pairs" class="nav-link">Pairs & Groups</a>
+            <a href="/advanced" class="nav-link">Advanced</a>
+            <a href="/probability" class="nav-link">🧪 Probability</a>
+            <a href="/visualize" class="nav-link">🎨 Visualize</a>
+            <a href="/alerts" class="nav-link">🔔 Alerts</a>
+            <a href="/ml-patterns" class="nav-link"> ML Patterns</a>
+            <a href="/admin" class="nav-link">⚙️ Admin</a>
+            <a href="/live" class="nav-link">Live Feed</a>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="page-header">
+            <h2>🔍 Number Lookup</h2>
+            <p>Search for any number (1–90) to see its complete historical record.</p>
+        </div>
+
+        <div class="lookup-search">
+            <div class="search-input-group">
+                <input type="number" id="numberInput" min="1" max="90" placeholder="Enter number (1-90)" 
+                       class="search-input" onkeypress="if(event.key==='Enter') lookupNumber()">
+                <button class="filter-btn" onclick="lookupNumber()">Search</button>
+            </div>
+            <div class="quick-picks">
+                <span>Quick pick:</span>
+                <button class="quick-btn" onclick="quickLookup(7)">7</button>
+                <button class="quick-btn" onclick="quickLookup(13)">13</button>
+                <button class="quick-btn" onclick="quickLookup(21)">21</button>
+                <button class="quick-btn" onclick="quickLookup(42)">42</button>
+                <button class="quick-btn" onclick="quickLookup(77)">77</button>
+                <button class="quick-btn" onclick="quickLookup(90)">90</button>
+            </div>
+        </div>
+
+        <div id="numberResults" style="display:none;">
+            <!-- Summary -->
+            <div class="card">
+                <div class="number-hero">
+                    <div class="hero-number" id="heroNumber">—</div>
+                    <div class="hero-stats">
+                        <div class="hero-stat">
+                            <span class="hero-value" id="heroAppearances">—</span>
+                            <span class="hero-label">Total Appearances</span>
+                        </div>
+                        <div class="hero-stat">
+                            <span class="hero-value" id="heroGap">—</span>
+                            <span class="hero-label">Current Gap (draws since last)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>📜 Appearance History</h2>
+                    <a id="exportNumberBtn" href="#" class="export-btn">Export CSV</a>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Draw Type</th>
+                                <th>All Numbers</th>
+                            </tr>
+                        </thead>
+                        <tbody id="numberHistoryBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="numberEmpty" class="empty-state">
+            <div class="empty-icon">🔢</div>
+            <p>Enter a number above to view its historical analysis</p>
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p class="footer-disclaimer">⚠️ <strong>Disclaimer:</strong> {{ disclaimer }}</p>
+    </footer>
+
+    <script>
+        function quickLookup(num) {
+            document.getElementById('numberInput').value = num;
+            lookupNumber();
+        }
+
+        async function lookupNumber() {
+            const num = parseInt(document.getElementById('numberInput').value);
+            if (!num || num < 1 || num > 90) {
+                alert('Please enter a valid number between 1 and 90.');
+                return;
+            }
+
+            document.getElementById('numberEmpty').style.display = 'none';
+            document.getElementById('numberResults').style.display = 'block';
+
+            const resp = await fetch(`/api/number/${num}`);
+            const data = await resp.json();
+
+            // Hero
+            document.getElementById('heroNumber').textContent = num;
+            document.getElementById('heroAppearances').textContent = data.total_appearances;
+            document.getElementById('heroGap').textContent = data.current_gap;
+            document.getElementById('exportNumberBtn').href = `/export/number/${num}`;
+
+            // History
+            const tbody = document.getElementById('numberHistoryBody');
+            tbody.innerHTML = '';
+            data.history.forEach(h => {
+                const tr = document.createElement('tr');
+                const nums = h.numbers.split(',').map(n => {
+                    const val = parseInt(n.trim());
+                    const cls = val === num ? 'ball-small highlight' : 'ball-small';
+                    return `<span class="${cls}">${n.trim()}</span>`;
+                }).join('');
+
+                tr.innerHTML = `
+                    <td>${h.draw_date}</td>
+                    <td>${h.draw_time || '—'}</td>
+                    <td><span class="draw-badge">${h.draw_name}</span></td>
+                    <td class="numbers-cell">${nums}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+    </script>
+<script src="/static/js/live_sync.js"></script>
+{% include "_live_ticker.html" %}
+</body>
+</html>

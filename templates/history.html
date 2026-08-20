@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#fbbf24">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <title>Draw History — Ghana Lotto Analytics</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="disclaimer-banner" id="disclaimerBanner">
+        <span class="disclaimer-icon">⚠️</span>
+        <span class="disclaimer-text">{{ disclaimer }}</span>
+        <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">✕</button>
+    </div>
+
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <div class="brand-icon">🎱</div>
+            <div class="brand-text">
+                <h1>Ghana Lotto Analytics</h1>
+                <span class="brand-subtitle">Historical 5/90 Statistical Dashboard</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/history" class="nav-link active">Results</a>
+            <a href="/lookup" class="nav-link">Number Lookup</a>
+            <a href="/pairs" class="nav-link">Pairs & Groups</a>
+            <a href="/advanced" class="nav-link">Advanced</a>
+            <a href="/probability" class="nav-link">🧪 Probability</a>
+            <a href="/visualize" class="nav-link">🎨 Visualize</a>
+            <a href="/alerts" class="nav-link">🔔 Alerts</a>
+            <a href="/ml-patterns" class="nav-link"> ML Patterns</a>
+            <a href="/admin" class="nav-link">⚙️ Admin</a>
+            <a href="/live" class="nav-link">Live Feed</a>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="page-header">
+            <h2>📋 Draw Results History</h2>
+            <p>Browse all historical draw results with filtering capabilities.</p>
+        </div>
+
+        <div class="filter-bar inline">
+            <div class="filter-group">
+                <label>From</label>
+                <input type="date" id="filterStart" class="filter-input">
+            </div>
+            <div class="filter-group">
+                <label>To</label>
+                <input type="date" id="filterEnd" class="filter-input">
+            </div>
+            <div class="filter-group">
+                <label>Draw Type</label>
+                <select id="filterDrawType" class="filter-input">
+                    <option value="">All Draws</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Show</label>
+                <select id="filterLimit" class="filter-input">
+                    <option value="50">50</option>
+                    <option value="100" selected>100</option>
+                    <option value="250">250</option>
+                    <option value="500">500</option>
+                    <option value="1000">1000</option>
+                </select>
+            </div>
+            <button class="filter-btn" onclick="loadHistory()">Search</button>
+            <a href="/export/draws" class="export-btn">Export CSV</a>
+        </div>
+
+        <div class="card" id="historyTable">
+            <div class="table-container">
+                <table class="data-table" id="drawsTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Draw Name</th>
+                            <th>Numbers</th>
+                            <th>Bonus</th>
+                            <th>Machine</th>
+                        </tr>
+                    </thead>
+                    <tbody id="drawsBody">
+                        <tr><td colspan="6" class="loading-cell">Loading draw history...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-footer">
+                <span id="historyCount">—</span> draws shown
+            </div>
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p class="footer-disclaimer">⚠️ <strong>Disclaimer:</strong> {{ disclaimer }}</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDrawNames();
+            loadHistory();
+        });
+
+        async function loadDrawNames() {
+            const resp = await fetch('/api/draw-names');
+            const data = await resp.json();
+            const select = document.getElementById('filterDrawType');
+            data.data.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                select.appendChild(opt);
+            });
+        }
+
+        async function loadHistory() {
+            const start = document.getElementById('filterStart').value;
+            const end = document.getElementById('filterEnd').value;
+            const drawType = document.getElementById('filterDrawType').value;
+            const limit = document.getElementById('filterLimit').value;
+
+            let url = `/api/draws?limit=${limit}`;
+            if (start) url += `&start_date=${start}`;
+            if (end) url += `&end_date=${end}`;
+            if (drawType) url += `&draw_name=${drawType}`;
+
+            const resp = await fetch(url);
+            const data = await resp.json();
+
+            const tbody = document.getElementById('drawsBody');
+            tbody.innerHTML = '';
+
+            data.data.forEach(draw => {
+                const tr = document.createElement('tr');
+                const numbers = draw.numbers.split(',').map(n => 
+                    `<span class="ball-small">${n.trim()}</span>`
+                ).join('');
+
+                tr.innerHTML = `
+                    <td>${draw.draw_date}</td>
+                    <td>${draw.draw_time || '—'}</td>
+                    <td><span class="draw-badge">${draw.draw_name}</span></td>
+                    <td class="numbers-cell">${numbers}</td>
+                    <td>${draw.bonus_number || '—'}</td>
+                    <td>${draw.draw_machine || '—'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('historyCount').textContent = data.total;
+        }
+    </script>
+<script src="/static/js/live_sync.js"></script>
+{% include "_live_ticker.html" %}
+</body>
+</html>

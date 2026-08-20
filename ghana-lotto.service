@@ -1,0 +1,22 @@
+[Unit]
+Description=Ghana Lotto Analytics Dashboard
+After=network.target
+
+[Service]
+User=lottouser
+Group=lottouser
+WorkingDirectory=/opt/ghana-lotto
+Environment="PATH=/opt/ghana-lotto/venv/bin"
+Environment="FLASK_ENV=production"
+Environment="FLASK_SECRET_KEY=change-this-to-random-string"
+ExecStart=/opt/ghana-lotto/venv/bin/gunicorn \
+    --config /opt/ghana-lotto/gunicorn.conf.py \
+    --bind 127.0.0.1:5000 \
+    app:app
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

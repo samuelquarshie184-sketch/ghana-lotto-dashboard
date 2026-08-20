@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Patterns - Ghana Lotto Analytics</title>
+    <meta name="theme-color" content="#fbbf24">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/static/sw.js'); }</script>
+</head>
+<body>
+    <div class="disclaimer-banner">
+        <span class="disclaimer-icon">⚠️</span>
+        <span class="disclaimer-text">{{ disclaimer }}</span>
+        <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">✕</button>
+    </div>
+
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <div class="brand-icon">🎱</div>
+            <div class="brand-text">
+                <h1>Ghana Lotto Analytics</h1>
+                <span class="brand-subtitle">Pattern Detection Dashboard</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/probability" class="nav-link">Probability</a>
+            <a href="/auto-prob-dashboard" class="nav-link">Prob vs Actual</a>
+            <a href="/ml-patterns" class="nav-link active">ML Patterns</a>
+            <a href="/admin" class="nav-link">Admin</a>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="page-header">
+            <h2>🤖 Machine Learning Patterns</h2>
+            <p>Statistical pattern detection in historical draw data</p>
+            <p class="page-subtitle">These patterns show historical correlations - they do NOT predict future outcomes</p>
+        </div>
+
+        <!-- Consecutive Pairs Section -->
+        <div class="card">
+            <div class="card-header">
+                <h2>🔗 Strong Number Pairs</h2>
+                <span class="card-subtitle">Pairs appearing together more than expected</span>
+            </div>
+            <div id="strongPairs">
+                <div class="loading">Loading pattern analysis...</div>
+            </div>
+        </div>
+
+        <!-- Draw Type Patterns -->
+        <div class="card">
+            <div class="card-header">
+                <h2> Draw Type Patterns</h2>
+                <span class="card-subtitle">Numbers overrepresented in specific draw types</span>
+            </div>
+            <div id="drawTypePatterns">
+                <div class="loading">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Day of Week Patterns -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📅 Day of Week Patterns</h2>
+                <span class="card-subtitle">Numbers favoring specific days</span>
+            </div>
+            <div id="dayOfWeekPatterns">
+                <div class="loading">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Number Streaks -->
+        <div class="card">
+            <div class="card-header">
+                <h2> Number Streaks</h2>
+                <span class="card-subtitle">Numbers appearing in consecutive draws</span>
+            </div>
+            <div id="numberStreaks">
+                <div class="loading">Loading...</div>
+            </div>
+        </div>
+
+        <div class="disclaimer-box">
+            <strong>⚠️ Important:</strong> These are statistical patterns found in historical data. 
+            They show correlations, not causation. Lottery draws are random and independent - 
+            past patterns do not influence future outcomes. This analysis is for educational purposes only.
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p class="footer-disclaimer">⚠️ <strong>Disclaimer:</strong> {{ disclaimer }}</p>
+    </footer>
+
+    <script src="/static/js/ml_patterns.js"></script>
+<script src="/static/js/live_sync.js"></script>
+{% include "_live_ticker.html" %}
+</body>
+</html>

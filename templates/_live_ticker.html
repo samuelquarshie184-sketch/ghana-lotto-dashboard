@@ -1,0 +1,139 @@
+<!-- LIVE TICKER COMPONENT - Auto-updating live feed banner -->
+<div class="live-ticker" id="liveTicker">
+    <div class="live-ticker-header">
+        <span class="live-indicator">
+            <span class="live-dot"></span>
+            <span class="live-text">LIVE</span>
+        </span>
+        <span class="sync-status" id="syncStatus">Syncing...</span>
+        <span class="last-update" id="lastUpdate">—</span>
+    </div>
+    <div class="live-ticker-track" id="tickerTrack">
+        <div class="ticker-loading">Loading latest draws...</div>
+    </div>
+    <div class="live-ticker-controls">
+        <button class="ticker-btn" id="tickerPauseBtn" onclick="toggleTickerPause()">⏸</button>
+        <button class="ticker-btn" onclick="manualSync()">🔄</button>
+        <select class="ticker-interval" id="syncIntervalSelect" onchange="changeSyncInterval(this.value)">
+            <option value="5000">5s</option>
+            <option value="10000">10s</option>
+            <option value="30000" selected>30s</option>
+            <option value="60000">1m</option>
+            <option value="300000">5m</option>
+        </select>
+    </div>
+</div>
+
+<!-- New Draw Alert Modal -->
+<div class="new-draw-alert" id="newDrawAlert" style="display:none;">
+    <div class="new-draw-content">
+        <div class="new-draw-icon">🎱</div>
+        <h3>New Draw Detected!</h3>
+        <div class="new-draw-info">
+            <div class="new-draw-date" id="newDrawDate">—</div>
+            <div class="new-draw-name" id="newDrawName">—</div>
+            <div class="new-draw-numbers" id="newDrawNumbers"></div>
+        </div>
+        <button class="new-draw-close" onclick="closeNewDrawAlert()">Got it</button>
+    </div>
+</div>
+
+<script>
+// Live Ticker Integration with GHANALOTTO_SYNC
+
+function updateTicker(draws) {
+    const track = document.getElementById('tickerTrack');
+    if (!track || !draws || draws.length === 0) return;
+    
+    const latest = draws.slice(0, 8);
+    const items = [...latest, ...latest]; // Duplicate for seamless scroll
+    
+    track.innerHTML = items.map(draw => {
+        const numbers = draw.numbers.split(',').map(n => 
+            `<span class="ticker-ball">${n.trim()}</span>`
+        ).join('');
+        return `
+            <div class="ticker-item">
+                <span class="ticker-date">${draw.draw_date}</span>
+                <span class="ticker-name">${draw.draw_name}</span>
+                <span class="ticker-numbers">${numbers}</span>
+            </div>
+        `;
+    }).join('');
+}
+
+function updateSyncStatus(syncing) {
+    const status = document.getElementById('syncStatus');
+    if (status) {
+        status.textContent = syncing ? 'Syncing...' : 'Synced';
+        status.className = 'sync-status ' + (syncing ? 'syncing' : 'synced');
+    }
+}
+
+function updateLastUpdate(time) {
+    const el = document.getElementById('lastUpdate');
+    if (el && time) {
+        const now = new Date();
+        const diff = Math.floor((now - time) / 1000);
+        if (diff < 60) el.textContent = `${diff}s ago`;
+        else if (diff < 3600) el.textContent = `${Math.floor(diff/60)}m ago`;
+        else el.textContent = time.toLocaleTimeString();
+    }
+}
+
+function showNewDrawAlert(draw) {
+    document.getElementById('newDrawDate').textContent = draw.draw_date;
+    document.getElementById('newDrawName').textContent = draw.draw_name;
+    const numsEl = document.getElementById('newDrawNumbers');
+    numsEl.innerHTML = draw.numbers.split(',').map(n => 
+        `<span class="new-draw-ball">${n.trim()}</span>`
+    ).join('');
+    document.getElementById('newDrawAlert').style.display = 'flex';
+    
+    // Play alert sound if available
+    if (window.playAlertSound) {
+        window.playAlertSound();
+    }
+}
+
+function closeNewDrawAlert() {
+    document.getElementById('newDrawAlert').style.display = 'none';
+}
+
+function toggleTickerPause() {
+    const btn = document.getElementById('tickerPauseBtn');
+    if (window.GHANALOTTO.paused) {
+        window.GHANALOTTO_SYNC.resume();
+        btn.textContent = '⏸';
+    } else {
+        window.GHANALOTTO_SYNC.pause();
+        btn.textContent = '▶';
+    }
+}
+
+function manualSync() {
+    window.GHANALOTTO_SYNC.refresh();
+}
+
+function changeSyncInterval(ms) {
+    window.GHANALOTTO_SYNC.setInterval(parseInt(ms));
+}
+
+// Register sync listeners
+window.GHANALOTTO_SYNC.on('data-update', (data) => {
+    updateTicker(data.draws);
+    updateLastUpdate(data.latest ? new Date() : null);
+});
+
+window.GHANALOTTO_SYNC.on('sync-start', () => updateSyncStatus(true));
+window.GHANALOTTO_SYNC.on('sync-complete', () => {
+    updateSyncStatus(false);
+    updateLastUpdate(new Date());
+});
+
+window.GHANALOTTO_SYNC.on('new-draw', (draw) => {
+    showNewDrawAlert(draw);
+});
+
+console.log('[LiveTicker] Component loaded');
+</script>
